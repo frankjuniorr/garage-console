@@ -9,7 +9,7 @@ func bind(help, desc string, keys ...string) key.Binding {
 var (
 	kQuit    = bind("q", "sair", "q")
 	kHelp    = bind("?", "ajuda", "?")
-	kTabs    = bind("1-3", "seções", "1", "2", "3")
+	kTabs    = bind("1-4", "seções", "1", "2", "3", "4")
 	kNext    = bind("tab", "próxima aba", "tab")
 	kOpen    = bind("enter", "abrir", "enter")
 	kBack    = bind("esc", "voltar", "esc", "backspace")

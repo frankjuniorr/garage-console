@@ -9,7 +9,7 @@ const BUILD_DATE = import.meta.env.VITE_BUILD_DATE
 const version = VERSION ? `v${VERSION}` : 'dev'
 const commit = COMMIT?.slice(0, 7)
 const published = BUILD_DATE
-  ? new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  ? new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })
     .format(new Date(BUILD_DATE)).replace(/ de /g, ' ').replace('.', '')
   : undefined
 

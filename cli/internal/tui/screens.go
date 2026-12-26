@@ -170,6 +170,8 @@ func (m *Model) screenView() string {
 		return lipgloss.JoinVertical(lipgloss.Left, stats, m.listPanel("Nenhum bucket. Aperte n para criar."))
 	case scFiles, scAccess, scSettings:
 		return m.bucketView()
+	case scAbout:
+		return m.aboutView()
 	case scKeys:
 		title := sTitle.Render(" Chaves de acesso") + sMuted.Render("  uma por aplicação facilita revogar sem quebrar as outras")
 		return lipgloss.JoinVertical(lipgloss.Left, title, "", m.listPanel("Nenhuma chave. Aperte n para criar."))
@@ -235,6 +237,8 @@ func (m *Model) keyMap() keyMap {
 		return keyMap{settingsKeys, append(nav, kBack, kNext)}
 	case scKeys:
 		return keyMap{[]key.Binding{kNew, bind("enter", "configuração", "enter"), kDelete, kFilter, kHelp, kQuit}, nav}
+	case scAbout:
+		return keyMap{[]key.Binding{bind("c", "copiar versão", "c"), kTabs, kHelp, kQuit}, []key.Binding{kLogout}}
 	}
 	return keyMap{[]key.Binding{kRefresh, kTabs, kHelp, kQuit}, nav}
 }

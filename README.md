@@ -20,6 +20,8 @@ just down
 ## Terminal interface
 
 `gcon` asks for the console address and your login the first time. `?` shows the keys of each screen.
+`gcon --url <address>` (or `$GCON_URL`) points it elsewhere, `--config` (or `$GCON_CONFIG`) picks another session
+file, `gcon logout` forgets the session and `gcon help` lists the commands.
 Download a binary from the releases page, or `just install-cli`.
 
 ## API configuration
