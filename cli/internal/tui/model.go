@@ -31,14 +31,16 @@ const (
 	scSettings
 	scKeys
 	scCluster
+	scAbout
 )
 
 // Model is the whole interface.
 type Model struct {
-	ctx context.Context
-	cfg client.Config
-	api *client.Client
-	me  client.Me
+	ctx   context.Context
+	cfg   client.Config
+	api   *client.Client
+	me    client.Me
+	build Build
 
 	screen        screen
 	width, height int
@@ -89,9 +91,9 @@ type editor struct {
 }
 
 // New builds the interface from the saved config.
-func New(ctx context.Context, cfg client.Config) *Model {
+func New(ctx context.Context, cfg client.Config, build Build) *Model {
 	m := &Model{
-		ctx: ctx, cfg: cfg, marked: map[string]bool{},
+		ctx: ctx, cfg: cfg, build: build, marked: map[string]bool{},
 		spinner: spinner.New(spinner.WithSpinner(spinner.Dot), spinner.WithStyle(sBrand)),
 		help:    help.New(),
 		filter:  textinput.New(),
@@ -305,6 +307,8 @@ func (m *Model) screenKey(msg tea.KeyPressMsg) tea.Cmd {
 		return m.openKeys()
 	case "3":
 		return m.openCluster()
+	case "4":
+		return m.openAbout()
 	case "L":
 		return m.logout()
 	case "/":
@@ -329,6 +333,11 @@ func (m *Model) screenKey(msg tea.KeyPressMsg) tea.Cmd {
 	case scCluster:
 		if msg.String() == "r" {
 			return m.loadCluster()
+		}
+		return nil
+	case scAbout:
+		if msg.String() == "c" {
+			return tea.Batch(tea.SetClipboard(m.build.copyText()), m.say("Versão copiada.", false))
 		}
 		return nil
 	}
@@ -406,8 +415,10 @@ func (m *Model) headerView() string {
 		section = 1
 	case scCluster:
 		section = 2
+	case scAbout:
+		section = 3
 	}
-	for i, name := range []string{"1 Buckets", "2 Chaves", "3 Cluster"} {
+	for i, name := range []string{"1 Buckets", "2 Chaves", "3 Cluster", "4 Sobre"} {
 		style := sTab
 		if i == section {
 			style = sTabOn

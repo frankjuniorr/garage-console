@@ -48,7 +48,7 @@ jobs:
           if [[ -n "${BASH_REMATCH[2]}" ]]; then prerelease=true; fi
           {
             echo "version=${BASH_REMATCH[1]}"
-            echo "date=$(date -u +%F)"
+            echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "prerelease=$prerelease"
           } >> "$GITHUB_OUTPUT"
 
@@ -223,10 +223,12 @@ jobs:
         working-directory: cli
         env:
           VERSION: ${{ needs.verify.outputs.version }}
+          COMMIT: ${{ github.sha }}
+          BUILD_DATE: ${{ needs.verify.outputs.date }}
         run: |
           for target in linux/amd64 linux/arm64 darwin/arm64; do
             CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" go build -trimpath \
-              -ldflags="-s -w -X main.version=$VERSION" -o "../dist/gcon-${target%/*}-${target#*/}" ./cmd/gcon
+              -ldflags="-s -w -X main.version=$VERSION -X main.commit=$COMMIT -X main.date=$BUILD_DATE" -o "../dist/gcon-${target%/*}-${target#*/}" ./cmd/gcon
           done
           cd ../dist && sha256sum gcon-* > checksums.txt
       - name: Upload
