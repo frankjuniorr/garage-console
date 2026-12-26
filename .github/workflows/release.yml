@@ -26,6 +26,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       prerelease: ${{ steps.v.outputs.prerelease }}
+      date: ${{ steps.v.outputs.date }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,8 +44,13 @@ jobs:
         run: |
           [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$ ]] \
             || { echo "::error::invalid semver tag: $TAG"; exit 1; }
-          echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
-          if [[ -n "${BASH_REMATCH[2]}" ]]; then echo "prerelease=true"; else echo "prerelease=false"; fi >> "$GITHUB_OUTPUT"
+          prerelease=false
+          if [[ -n "${BASH_REMATCH[2]}" ]]; then prerelease=true; fi
+          {
+            echo "version=${BASH_REMATCH[1]}"
+            echo "date=$(date -u +%F)"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
 
   # Build, Trivy gate, multi-arch push with SBOM and provenance, cosign and attestation:
   # shared workflow from frankjuniorr/github-pipelines.
@@ -64,7 +70,10 @@ jobs:
     with:
       image: ${{ github.repository_owner }}/garage-console-${{ matrix.component }}
       context: ${{ matrix.component }}
-      build-args: VERSION=${{ needs.verify.outputs.version }}
+      build-args: |
+        VERSION=${{ needs.verify.outputs.version }}
+        COMMIT=${{ github.sha }}
+        BUILD_DATE=${{ needs.verify.outputs.date }}
       tags: |
         type=semver,pattern={{version}}
         type=semver,pattern={{major}}.{{minor}}
