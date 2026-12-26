@@ -47,9 +47,9 @@ export function useCopy() {
   }
 }
 
-export function Modal({ title, onClose, cancel = 'Cancelar', ok, danger, onOk, children }: {
+export function Modal({ title, onClose, cancel = 'Cancelar', ok, danger, onOk, wide, children }: {
   title: string; onClose: () => void; cancel?: string; ok?: string; danger?: boolean
-  onOk?: () => unknown; children?: ReactNode
+  onOk?: () => unknown; wide?: boolean; children?: ReactNode
 }) {
   const ref = useRef<HTMLFormElement>(null)
   const [busy, setBusy] = useState(false)
@@ -67,7 +67,7 @@ export function Modal({ title, onClose, cancel = 'Cancelar', ok, danger, onOk, c
   }, [])
   return (
     <div className="overlay">
-      <form ref={ref} className="modal" role="dialog" aria-modal="true" aria-label={title}
+      <form ref={ref} className={wide ? 'modal wide' : 'modal'} role="dialog" aria-modal="true" aria-label={title}
         onSubmit={async (e) => {
           e.preventDefault()
           if (busy || !onOk) return
