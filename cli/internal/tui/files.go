@@ -239,22 +239,35 @@ func (m *Model) open(e entry) tea.Cmd {
 			editable := clean(text) == text && !strings.Contains(text, "\t") && strings.Count(text, "\n") < 5000
 			ed := &editor{key: e.key, readOnly: !editable}
 			width, height := max(20, m.width-6), max(5, m.height-10)
+			m.editor = ed
+			if isMarkdown(e.key) {
+				if out, err := renderMarkdown(text, width); err == nil {
+					ed.rendered, ed.raw = true, text
+					ed.view = viewport.New(viewport.WithWidth(width), viewport.WithHeight(height))
+					ed.view.SetContent(out)
+					return nil
+				}
+			}
 			if editable {
-				ed.area = textarea.New()
-				ed.area.CharLimit = 0
-				ed.area.MaxHeight = 0
-				ed.area.SetWidth(width)
-				ed.area.SetHeight(height)
-				ed.area.SetValue(text)
-				m.editor = ed
-				return ed.area.Focus()
+				return ed.edit(text, width, height)
 			}
 			ed.view = viewport.New(viewport.WithWidth(width), viewport.WithHeight(height))
 			ed.view.SetContent(strings.ReplaceAll(clean(text), "\t", "    "))
-			m.editor = ed
 			return nil
 		}, nil
 	})
+}
+
+// edit switches the overlay to the text area.
+func (ed *editor) edit(text string, width, height int) tea.Cmd {
+	ed.area = textarea.New()
+	ed.area.CharLimit = 0
+	ed.area.MaxHeight = 0
+	ed.area.SetWidth(width)
+	ed.area.SetHeight(height)
+	ed.area.SetValue(text)
+	ed.rendered, ed.readOnly = false, false
+	return ed.area.Focus()
 }
 
 func (m *Model) editorKey(msg tea.KeyPressMsg) tea.Cmd {
@@ -263,7 +276,9 @@ func (m *Model) editorKey(msg tea.KeyPressMsg) tea.Cmd {
 	case msg.String() == "esc":
 		m.editor = nil
 		return nil
-	case msg.String() == "ctrl+s" && !ed.readOnly:
+	case msg.String() == "e" && ed.rendered && !ed.readOnly:
+		return ed.edit(ed.raw, ed.view.Width(), ed.view.Height())
+	case msg.String() == "ctrl+s" && !ed.readOnly && !ed.rendered:
 		api, id, text := m.api, m.bucket.ID, ed.area.Value()
 		m.editor = nil
 		return m.run("Arquivo salvo.", func() (func() tea.Cmd, error) {
@@ -272,7 +287,7 @@ func (m *Model) editorKey(msg tea.KeyPressMsg) tea.Cmd {
 		})
 	}
 	var cmd tea.Cmd
-	if ed.readOnly {
+	if ed.readOnly || ed.rendered {
 		ed.view, cmd = ed.view.Update(msg)
 	} else {
 		ed.area, cmd = ed.area.Update(msg)
@@ -283,9 +298,12 @@ func (m *Model) editorKey(msg tea.KeyPressMsg) tea.Cmd {
 func (m *Model) editorView() string {
 	ed := m.editor
 	content, hint := "", "ctrl+s salva · esc descarta"
-	if ed.readOnly {
+	switch {
+	case ed.rendered && !ed.readOnly:
+		content, hint = ed.view.View(), "↑↓ rola · e edita · esc fecha"
+	case ed.readOnly:
 		content, hint = ed.view.View(), "somente leitura · ↑↓ rola · esc fecha"
-	} else {
+	default:
 		content = ed.area.View()
 	}
 	return sModal.Padding(0, 1).Width(m.width).Render(lipgloss.JoinVertical(lipgloss.Left,
@@ -295,6 +313,10 @@ func (m *Model) editorView() string {
 func (m *Model) filesKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	api, id := m.api, m.bucket.ID
 	switch msg.String() {
+	case "J":
+		m.readme.view.ScrollDown(3)
+	case "K":
+		m.readme.view.ScrollUp(3)
 	case "enter":
 		if e, ok := m.current(); ok {
 			return m.open(e), true

@@ -57,7 +57,7 @@ func (m *Model) layout() {
 			table.Column{Title: "ACESSO"}))
 	}
 	m.table.SetWidth(width)
-	m.table.SetHeight(max(4, m.height-chrome))
+	m.table.SetHeight(m.fitReadme(width, max(4, m.height-chrome)))
 	m.fill()
 }
 
@@ -230,7 +230,7 @@ func (m *Model) keyMap() keyMap {
 	case scBuckets:
 		return keyMap{[]key.Binding{kOpen, kNew, kDelete, kFilter, kHelp, kQuit}, nav}
 	case scFiles:
-		return keyMap{[]key.Binding{kOpen, kUpload, kDownload, kMark, kLink, kRename, kDelete, kFolder, kNext, kBack, kHelp}, append(nav, kFilter)}
+		return keyMap{[]key.Binding{kOpen, kUpload, kDownload, kMark, kLink, kRename, kDelete, kFolder, kNext, kBack, kHelp}, append(nav, kFilter, kReadme)}
 	case scAccess:
 		return keyMap{[]key.Binding{kRead, kWrite, kOwner, kNext, kBack, kHelp}, []key.Binding{kTabs, kLogout, kQuit}}
 	case scSettings:

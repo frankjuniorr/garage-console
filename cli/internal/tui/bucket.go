@@ -76,10 +76,16 @@ func (m *Model) loadFiles() tea.Cmd {
 		if err != nil {
 			return nil, err
 		}
+		key, text := fetchReadme(m.ctx, api, id, list.Files)
 		return func() tea.Cmd {
 			if m.bucket != nil && m.bucket.ID == id && m.prefix == prefix { // a late answer for another folder is dropped
 				m.listing = &list
-				m.fill()
+				m.readme = readme{key: key, text: text}
+				if m.screen == scFiles {
+					cursor := m.table.Cursor()
+					m.layout() // the table shrinks to make room for the README
+					m.table.SetCursor(max(0, min(cursor, len(m.table.Rows())-1)))
+				}
 			}
 			return nil
 		}, nil
@@ -107,7 +113,7 @@ func (m *Model) setBucket(b client.Bucket) {
 }
 
 func (m *Model) enterFolder(prefix string) tea.Cmd {
-	m.prefix, m.listing = prefix, nil
+	m.prefix, m.listing, m.readme = prefix, nil, readme{}
 	m.show(scFiles)
 	return m.loadFiles()
 }
@@ -342,7 +348,11 @@ func (m *Model) bucketView() string {
 		if m.listing != nil && m.listing.Truncated {
 			path += sErr.Render("   só os primeiros 5000 itens")
 		}
-		return lipgloss.JoinVertical(lipgloss.Left, head, path, m.listPanel("Nada por aqui ainda. Aperte u para enviar o primeiro arquivo."))
+		body := lipgloss.JoinVertical(lipgloss.Left, head, path, m.listPanel("Nada por aqui ainda. Aperte u para enviar o primeiro arquivo."))
+		if m.readme.visible {
+			body = lipgloss.JoinVertical(lipgloss.Left, body, m.readmeView())
+		}
+		return body
 	case scAccess:
 		hint := sMuted.Render(" A permissão é por chave, em cada bucket (sem ACL nem bucket policy).")
 		return lipgloss.JoinVertical(lipgloss.Left, head, hint, m.listPanel("Nenhuma chave ainda. Crie uma em Chaves (2)."))
