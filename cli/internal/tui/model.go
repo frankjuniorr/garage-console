@@ -51,6 +51,7 @@ type Model struct {
 	cluster *client.Cluster
 	bucket  *client.Bucket
 	listing *client.Listing
+	readme  readme // of the current folder
 	prefix  string
 	marked  map[string]bool
 
@@ -88,6 +89,9 @@ type editor struct {
 	area     textarea.Model
 	view     viewport.Model
 	readOnly bool
+	// Markdown opens rendered; raw keeps the source so "e" can edit it.
+	rendered bool
+	raw      string
 }
 
 // New builds the interface from the saved config.
@@ -207,7 +211,7 @@ func (m *Model) forward(msg tea.Msg) tea.Cmd {
 		p, cmd := m.picker.Update(msg)
 		m.picker = &p
 		return cmd
-	case m.editor != nil && !m.editor.readOnly:
+	case m.editor != nil && !m.editor.readOnly && !m.editor.rendered:
 		var cmd tea.Cmd
 		m.editor.area, cmd = m.editor.area.Update(msg)
 		return cmd

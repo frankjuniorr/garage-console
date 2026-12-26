@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { downloadUrl, readText, request, upload, type Bucket, type FileEntry, type Listing } from '../api'
-import { bytes, day, isImage, isText, plural } from '../format'
+import { bytes, day, isImage, isMarkdown, isText, plural } from '../format'
+import Markdown from '../Markdown'
 import { Loading, Modal, useAction, useCopy, useToast } from '../ui'
 
 const MAX_EDIT = 1_000_000
@@ -11,7 +12,7 @@ const EXPIRIES = [['1 hora', 3600], ['1 dia', 86400], ['7 dias', 604800]] as con
 type Dialog =
   | { kind: 'folder'; name: string }
   | { kind: 'upload' }
-  | { kind: 'view'; file: FileEntry; text?: string }
+  | { kind: 'view'; file: FileEntry; text?: string; saved?: string; editing?: boolean }
   | { kind: 'link'; file: FileEntry; seconds: number; url: string }
   | { kind: 'rename'; file: FileEntry; to: string }
   | { kind: 'delete'; keys: string[] }
@@ -23,6 +24,21 @@ function download(bucket: string, key: string) {
   document.body.append(a)
   a.click()
   a.remove()
+}
+
+// Like GitHub, a folder shows its README below the file list.
+function Readme({ bucket, file }: { bucket: string; file: FileEntry }) {
+  const text = useQuery({
+    // Under 'objects' so that saving or uploading refreshes it with the listing.
+    queryKey: ['objects', bucket, 'readme', file.key, file.modified, file.size],
+    queryFn: () => readText(bucket, file.key),
+  })
+  return (
+    <section className="card readme" aria-label={file.name}>
+      <div className="toolbar"><strong>{file.name}</strong></div>
+      {text.data === undefined ? <Loading error={text.error} /> : <Markdown text={text.data} />}
+    </section>
+  )
 }
 
 export default function Files({ bucket }: { bucket: Bucket }) {
@@ -59,6 +75,7 @@ export default function Files({ bucket }: { bucket: Bucket }) {
   const folders = (listing.data?.folders ?? []).filter((f) => match(f.name))
   const files = (listing.data?.files ?? []).filter((f) => match(f.name))
   const parts = prefix.split('/').filter(Boolean)
+  const readme = listing.data?.files.find((f) => /^readme\.(md|markdown)$/i.test(f.name) && f.size <= MAX_EDIT)
 
   async function send(list: FileList | File[]) {
     const items = Array.from(list)
@@ -80,7 +97,7 @@ export default function Files({ bucket }: { bucket: Bucket }) {
 
   const view = (file: FileEntry) => run(async () => {
     const text = isText(file.name) && !isImage(file.name) && file.size <= MAX_EDIT ? await readText(bucket.id, file.key) : undefined
-    setDialog({ kind: 'view', file, text })
+    setDialog({ kind: 'view', file, text, saved: text, editing: !isMarkdown(file.name) })
   })
 
   const link = (file: FileEntry, seconds: number) => run(async () => {
@@ -97,6 +114,7 @@ export default function Files({ bucket }: { bucket: Bucket }) {
   })
 
   return (
+    <>
     <div className="card" style={{ overflow: 'hidden' }}
       onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void send(e.dataTransfer.files) }}>
       <div className="toolbar">
@@ -185,7 +203,9 @@ export default function Files({ bucket }: { bucket: Bucket }) {
         </Modal>
       )}
       {dialog?.kind === 'view' && (
-        <Modal title={dialog.file.name} onClose={close} ok={dialog.text === undefined ? 'Baixar' : 'Salvar alterações'}
+        <Modal title={dialog.file.name} onClose={close} wide={dialog.text !== undefined && isMarkdown(dialog.file.name)}
+          cancel={!dialog.editing && dialog.text === dialog.saved ? 'Fechar' : 'Cancelar'}
+          ok={dialog.text === undefined ? 'Baixar' : dialog.editing || dialog.text !== dialog.saved ? 'Salvar alterações' : undefined}
           onOk={() => run(async () => {
             if (dialog.text === undefined) download(bucket.id, dialog.file.key)
             else {
@@ -196,7 +216,15 @@ export default function Files({ bucket }: { bucket: Bucket }) {
             close()
           })}>
           <div className="muted">{dialog.file.key} · {bytes(dialog.file.size)} · modificado em {day(dialog.file.modified)}</div>
-          {dialog.text !== undefined ? (
+          {dialog.text !== undefined && isMarkdown(dialog.file.name) && (
+            <div className="actions">
+              {([['Visualizar', false], ['Editar', true]] as const).map(([label, editing]) => (
+                <button type="button" className="pick" key={label} aria-pressed={dialog.editing === editing}
+                  onClick={() => setDialog({ ...dialog, editing })}>{label}</button>
+              ))}
+            </div>
+          )}
+          {dialog.text !== undefined && !dialog.editing ? <Markdown text={dialog.text} /> : dialog.text !== undefined ? (
             <textarea rows={14} value={dialog.text} aria-label="Conteúdo do arquivo" onChange={(e) => setDialog({ ...dialog, text: e.target.value })} />
           ) : isImage(dialog.file.name) ? (
             <img className="preview" src={downloadUrl(bucket.id, dialog.file.key, true)} alt={dialog.file.name} />
@@ -237,5 +265,7 @@ export default function Files({ bucket }: { bucket: Bucket }) {
         </Modal>
       )}
     </div>
+    {readme && <Readme key={readme.key} bucket={bucket.id} file={readme} />}
+    </>
   )
 }

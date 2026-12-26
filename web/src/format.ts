@@ -14,4 +14,5 @@ export function day(iso: string): string {
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export const isImage = (name: string) => /\.(png|jpe?g|webp|gif|svg|avif)$/i.test(name)
-export const isText = (name: string) => /\.(html?|json|css|m?js|ts|md|txt|ya?ml|csv|xml|toml|svg|conf|sh)$/i.test(name)
+export const isMarkdown = (name: string) => /\.(md|markdown)$/i.test(name)
+export const isText = (name: string) => /\.(html?|json|css|m?js|ts|md|markdown|txt|ya?ml|csv|xml|toml|svg|conf|sh)$/i.test(name)

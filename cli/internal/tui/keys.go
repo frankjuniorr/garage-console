@@ -25,6 +25,7 @@ var (
 	kLink     = bind("l", "link temporário", "l")
 	kRename   = bind("m", "renomear/mover", "m")
 	kFolder   = bind("f", "nova pasta", "f")
+	kReadme   = bind("J/K", "rolar README", "J", "K")
 
 	kRead  = bind("r", "leitura", "r")
 	kWrite = bind("w", "escrita", "w")
