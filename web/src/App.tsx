@@ -7,6 +7,7 @@ import Buckets from './pages/Buckets'
 import BucketPage from './pages/Bucket'
 import Keys from './pages/Keys'
 import ClusterPage from './pages/Cluster'
+import About from './pages/About'
 import { Loading } from './ui'
 
 export function Brand({ s3Url }: { s3Url?: string }) {
@@ -51,6 +52,7 @@ export default function App() {
             <NavLink to="/" className={() => (location.pathname === '/' || location.pathname.startsWith('/buckets') ? 'on' : '')}>Buckets</NavLink>
             <NavLink to="/keys" className={({ isActive }) => (isActive ? 'on' : '')}>Chaves</NavLink>
             <NavLink to="/cluster" className={({ isActive }) => (isActive ? 'on' : '')}>Cluster</NavLink>
+            <NavLink to="/about" className={({ isActive }) => (isActive ? 'on' : '')}>Sobre</NavLink>
           </nav>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0' }}>
             <span className="pill">
@@ -67,6 +69,7 @@ export default function App() {
           <Route path="/buckets/:id/:tab?" element={<BucketPage />} />
           <Route path="/keys" element={<Keys />} />
           <Route path="/cluster" element={<ClusterPage />} />
+          <Route path="/about" element={<About />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

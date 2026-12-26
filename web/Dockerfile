@@ -7,6 +7,9 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
+# Shown in the About page; the release workflow passes them.
+ARG VERSION COMMIT BUILD_DATE
+ENV VITE_VERSION=$VERSION VITE_COMMIT=$COMMIT VITE_BUILD_DATE=$BUILD_DATE
 RUN npm run build
 
 # ---- runtime: nginx as non-root (uid 10101), listening on 8080 ------------
