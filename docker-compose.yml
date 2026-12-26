@@ -1,0 +1,23 @@
+# Local run of the whole stack with a throwaway Garage (login: admin / admin). The values are not secrets.
+services:
+  garage:
+    image: dxflrs/garage:v2.6.0
+    command: ["/garage", "server", "--single-node"]
+    volumes: ["./docker/garage-local.toml:/etc/garage.toml:ro"]
+    ports: ["127.0.0.1:${GC_S3_PORT:-3900}:3900"]
+  api:
+    build: api
+    depends_on: [garage]
+    environment:
+      GC_ADMIN_URL: http://garage:3903
+      GC_ADMIN_TOKEN: local-admin-token # secrets-ok: local only
+      GC_S3_URL: http://garage:3900
+      GC_S3_PUBLIC_URL: http://localhost:${GC_S3_PORT:-3900}
+      GC_USER: admin
+      GC_PASSWORD: admin # secrets-ok: local only
+      GC_SESSION_SECRET: local-only-session-secret-not-a-secret # secrets-ok: local only
+      GC_COOKIE_SECURE: "false"
+  web:
+    build: web
+    depends_on: [api]
+    ports: ["127.0.0.1:${GC_PORT:-8088}:8080"]

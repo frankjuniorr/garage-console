@@ -1,0 +1,18 @@
+# private / local
+.claude/
+.env
+.env.*
+!.env.example
+
+# build output
+node_modules/
+dist/
+bin/
+*.tsbuildinfo
+
+# tests / coverage
+coverage/
+*.out
+*.test
+*.sarif
+.DS_Store

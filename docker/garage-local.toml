@@ -1,0 +1,16 @@
+# Throwaway single-node Garage for local development and tests. The values are not secrets.
+metadata_dir = "/tmp/meta"
+data_dir = "/tmp/data"
+replication_factor = 1
+db_engine = "sqlite"
+rpc_bind_addr = "127.0.0.1:3901"
+rpc_public_addr = "127.0.0.1:3901"
+rpc_secret = "0000000000000000000000000000000000000000000000000000000000000001" # secrets-ok: local only
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "0.0.0.0:3900"
+
+[admin]
+api_bind_addr = "0.0.0.0:3903"
+admin_token = "local-admin-token" # secrets-ok: local only
