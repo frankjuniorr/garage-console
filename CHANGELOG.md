@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 - 2026-12-26
+
+### Features
+
+- render Markdown files and show the folder README (#5) (505d920)
+
+### Build and CI
+
+- deploy through the shared deploy-homelab workflow (#4) (4f00bd7)
+
 ## 0.3.0 - 2026-12-26
 
 ### Features
