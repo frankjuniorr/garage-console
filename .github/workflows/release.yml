@@ -52,7 +52,7 @@ jobs:
             echo "prerelease=$prerelease"
           } >> "$GITHUB_OUTPUT"
 
-  # Build, Trivy gate, multi-arch push with SBOM and provenance, cosign and attestation:
+  # Build, Trivy gate, push with SBOM and provenance, cosign and attestation:
   # shared workflow from frankjuniorr/github-pipelines.
   image:
     name: Image (${{ matrix.component }})
@@ -68,6 +68,7 @@ jobs:
       attestations: write # actions/attest-build-provenance
     uses: frankjuniorr/github-pipelines/.github/workflows/docker-publish.yml@d8b8b0de2c76b3425b71c6e5712916a2fe853613 # v1.5.0
     with:
+      platforms: linux/amd64
       image: ${{ github.repository_owner }}/garage-console-${{ matrix.component }}
       context: ${{ matrix.component }}
       build-args: |
@@ -132,7 +133,7 @@ jobs:
           | \`ghcr.io/${owner}/garage-console-api:${VERSION}\` | \`${DIGEST_API}\` |
           | \`ghcr.io/${owner}/garage-console-web:${VERSION}\` | \`${DIGEST_WEB}\` |
 
-          Platforms: \`linux/amd64\`, \`linux/arm64\`. Images are signed with cosign (keyless) and
+          Platforms: \`linux/amd64\`. Images are signed with cosign (keyless) and
           ship an SBOM and SLSA provenance. Verify with:
 
           \`\`\`sh
